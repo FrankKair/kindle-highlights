@@ -60,7 +60,10 @@ let dedup =
       let entries =
         List.map quotes ~f:(fun contents -> { Parser.title = "Book"; contents })
       in
-      let expected = List.stable_dedup quotes ~compare:String.compare in
+      let expected =
+        List.filteri quotes ~f:(fun i q ->
+            not (List.mem (List.take quotes i) q ~equal:String.equal))
+      in
       Option.equal (List.equal String.equal) (Some expected)
         (Bookshelf.quotes (Bookshelf.of_entries entries) "Book"))
 

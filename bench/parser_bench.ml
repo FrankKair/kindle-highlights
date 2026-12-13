@@ -8,7 +8,7 @@ let () =
       let lines = Stdio.In_channel.read_lines filepath in
       let start = Unix.gettimeofday () in
       for _ = 1 to iterations do
-        ignore (Bookshelf.build_from lines)
+        ignore (Parser.parse_lines lines |> Bookshelf.of_entries)
       done;
       let elapsed = Unix.gettimeofday () -. start in
       let entries = Parser.parse_lines lines |> List.length in

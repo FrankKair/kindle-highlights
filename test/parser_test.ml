@@ -1,8 +1,12 @@
 open Base
 open Kindle
 
-let check_option expected actual =
-  Alcotest.(check (option (pair string string))) "parsed block" expected actual
+let check_entries expected lines =
+  let actual =
+    Parser.parse_lines lines
+    |> List.map ~f:(fun (e : Parser.entry) -> (e.title, e.contents))
+  in
+  Alcotest.(check (list (pair string string))) "parsed entries" expected actual
 
 let test_rejects_malformed_blocks () =
   let cases =
@@ -14,7 +18,7 @@ let test_rejects_malformed_blocks () =
       [ "Book"; "- Your Highlight on page 1"; ""; "" ];
     ]
   in
-  List.iter cases ~f:(fun block -> check_option None (Parser.parse_block block))
+  List.iter cases ~f:(check_entries [])
 
 let test_normalizes_title_and_content () =
   let block =
@@ -28,9 +32,7 @@ let test_normalizes_title_and_content () =
       "  ";
     ]
   in
-  check_option
-    (Some ("Book title", "First line  \n\nSecond line"))
-    (Parser.parse_block block)
+  check_entries [ ("Book title", "First line  \n\nSecond line") ] block
 
 let test_bom_is_removed_from_titles () =
   let lines =
@@ -45,13 +47,9 @@ let test_bom_is_removed_from_titles () =
       "Quote with \u{feff} marker";
     ]
   in
-  let entries = Parser.parse_lines lines in
-  match entries with
-  | [ { title = "Book"; _ }; entry ] ->
-      check_option
-        (Some ("Book", "Quote with \u{feff} marker"))
-        (Some (entry.Parser.title, entry.Parser.contents))
-  | _ -> Alcotest.fail "expected two normalized titles"
+  check_entries
+    [ ("Book", "First"); ("Book", "Quote with \u{feff} marker") ]
+    lines
 
 let () =
   Alcotest.run "parser"

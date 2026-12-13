@@ -5,8 +5,12 @@ module Store = Store
 module Bookshelf = struct
   type t = string list Map.M(String).t
 
-  let of_entries entries = Parser.index_entries entries
-  let build_from lines = Parser.parse_lines lines |> of_entries
+  let of_entries entries =
+    entries
+    |> List.map ~f:(fun (entry : Parser.entry) -> (entry.title, entry.contents))
+    |> Map.of_alist_multi (module String)
+    |> Map.map ~f:(List.stable_dedup ~compare:String.compare)
+
   let books t = Map.keys t
   let quotes t book = Map.find t book
 end

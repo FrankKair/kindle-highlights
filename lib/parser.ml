@@ -43,26 +43,5 @@ let parse_entry block =
         if String.is_empty contents then None else Some { title; contents }
   | _ -> None
 
-(* Keep the tuple-shaped API for compatibility with existing callers.
-   parse_lines exposes the richer entry representation. *)
-let parse_block block =
-  Option.map (parse_entry block) ~f:(fun { title; contents } ->
-      (title, contents))
-
 let parse_lines input_lines =
   input_lines |> split_blocks |> List.filter_map ~f:parse_entry
-
-let stable_dedup_strings xs =
-  List.fold xs
-    ~init:(Set.empty (module String), [])
-    ~f:(fun (seen, acc) x ->
-      if Set.mem seen x then (seen, acc) else (Set.add seen x, x :: acc))
-  |> snd |> List.rev
-
-let index_entries entries =
-  entries
-  |> List.map ~f:(fun { title; contents } -> (title, contents))
-  |> Map.of_alist_multi (module String)
-  |> Map.map ~f:stable_dedup_strings
-
-let build_lib ~from:input_lines = parse_lines input_lines |> index_entries
