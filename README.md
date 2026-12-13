@@ -8,7 +8,7 @@ See your Kindle highlights in your terminal.
 
 ## Setup
 
-Requires an [opam](https://opam.ocaml.org/doc/Install.html) switch with OCaml 5.0+,
+Requires an [opam](https://opam.ocaml.org/doc/Install.html) switch with OCaml 5.2+,
 plus [fzf](https://github.com/junegunn/fzf) and `less` on your `PATH`.
 From the repository directory:
 
