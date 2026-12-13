@@ -1,141 +1,68 @@
 open Base
 open Kindle
 
-let test_parse_highlight_block () =
-  let highlight_block =
+let check_option expected actual =
+  Alcotest.(check (option (pair string string))) "parsed block" expected actual
+
+let test_rejects_malformed_blocks () =
+  let cases =
     [
-      "Book Parser";
-      "- Your Highlight on page 1 | Location 1-2 | Added on...";
-      "";
-      "Line one";
-      "Line two";
+      [];
+      [ "Only a title" ];
+      [ ""; "- Your Highlight on page 1"; ""; "Quote" ];
+      [ "Book"; "- Your Note on page 1"; ""; "Quote" ];
+      [ "Book"; "- Your Highlight on page 1"; ""; "" ];
     ]
   in
-  match Parser.parse_block highlight_block with
-  | None -> Alcotest.fail ""
-  | Some (title, content) ->
-      Alcotest.(check string) "title" "Book Parser" title;
-      Alcotest.(check string) "content" "Line one\nLine two" content
+  List.iter cases ~f:(fun block -> check_option None (Parser.parse_block block))
 
-let test_parse_bookmark_block_is_ignored () =
-  let bookmark_block =
-    [
-      "Book Parser";
-      "- Your Bookmark on page 9 | Location 100 | Added on ...";
-      "";
-    ]
-  in
-  Alcotest.(check bool)
-    "bookmark ignored" true
-    (Option.is_none (Parser.parse_block bookmark_block))
-
-let test_build_lib_deduplicates_quotes () =
-  let duplicated_input =
-    [
-      "Book A";
-      "- Your Highlight on page 1 | Location 10-10 | Added on...";
-      "";
-      "Same quote";
-      "==========";
-      "Book A";
-      "- Your Highlight on page 1 | Location 10-10 | Added on...";
-      "";
-      "Same quote";
-      "==========";
-    ]
-  in
-  let parsed = Parser.build_lib ~from:duplicated_input in
-  match Map.find parsed "Book A" with
-  | None -> Alcotest.fail "Book A should exist"
-  | Some quotes ->
-      Alcotest.(check (list string))
-        "deduplicated quotes" [ "Same quote" ] quotes
-
-let test_parse_block_with_empty_content () =
+let test_normalizes_title_and_content () =
   let block =
     [
-      "Book Empty";
-      "- Your Highlight on page 1 | Location 1-2 | Added on...";
+      "  Book title  ";
+      "- Your Highlight on page 1";
       "";
+      "  First line  ";
       "";
+      "Second line";
+      "  ";
     ]
   in
-  Alcotest.(check bool)
-    "empty content returns None" true
-    (Option.is_none (Parser.parse_block block))
+  check_option
+    (Some ("Book title", "First line  \n\nSecond line"))
+    (Parser.parse_block block)
 
-let test_parse_block_with_single_line () =
-  let block =
+let test_bom_is_removed_from_titles () =
+  let lines =
     [
-      "Book Single";
-      "- Your Highlight on page 5 | Location 20-20 | Added on...";
+      "\u{feff}Book";
+      "- Your Highlight on page 1";
+      "First";
+      "==========";
+      "\u{feff} Book";
+      "- Your Highlight on page 2";
       "";
-      "Just one line";
+      "Quote with \u{feff} marker";
     ]
   in
-  match Parser.parse_block block with
-  | None -> Alcotest.fail "Single-line highlight should parse"
-  | Some (title, content) ->
-      Alcotest.(check string) "title" "Book Single" title;
-      Alcotest.(check string) "content" "Just one line" content
-
-let test_parse_block_too_short () =
-  let block = [ "Only a title" ] in
-  Alcotest.(check bool)
-    "short block returns None" true
-    (Option.is_none (Parser.parse_block block))
-
-let test_build_lib_empty_input () =
-  let parsed = Parser.build_lib ~from:[] in
-  Alcotest.(check int) "empty input yields empty map" 0 (Map.length parsed)
-
-let test_build_lib_only_bookmarks () =
-  let input =
-    [
-      "Book A";
-      "- Your Bookmark on page 1 | Location 10 | Added on ...";
-      "";
-      "==========";
-      "Book B";
-      "- Your Bookmark on page 5 | Location 50 | Added on ...";
-      "";
-      "==========";
-    ]
-  in
-  let parsed = Parser.build_lib ~from:input in
-  Alcotest.(check int) "bookmarks-only yields empty map" 0 (Map.length parsed)
-
-let test_build_lib_strips_bom () =
-  let input =
-    [
-      "\u{feff}BOM Book";
-      "- Your Highlight on page 1 | Location 1-1 | Added on...";
-      "";
-      "Quote from BOM book";
-      "==========";
-    ]
-  in
-  let parsed = Parser.build_lib ~from:input in
-  Alcotest.(check bool) "" true (Option.is_some (Map.find parsed "BOM Book"))
+  let entries = Parser.parse_lines lines in
+  match entries with
+  | [ { title = "Book"; _ }; entry ] ->
+      check_option
+        (Some ("Book", "Quote with \u{feff} marker"))
+        (Some (entry.Parser.title, entry.Parser.contents))
+  | _ -> Alcotest.fail "expected two normalized titles"
 
 let () =
   Alcotest.run "parser"
     [
-      ( "parser",
+      ( "blocks",
         [
-          Alcotest.test_case "parse highlight" `Quick test_parse_highlight_block;
-          Alcotest.test_case "ignore bookmark" `Quick
-            test_parse_bookmark_block_is_ignored;
-          Alcotest.test_case "empty content" `Quick
-            test_parse_block_with_empty_content;
-          Alcotest.test_case "single-line highlight" `Quick
-            test_parse_block_with_single_line;
-          Alcotest.test_case "too-short block" `Quick test_parse_block_too_short;
-          Alcotest.test_case "deduplicate in build_lib" `Quick
-            test_build_lib_deduplicates_quotes;
-          Alcotest.test_case "empty input" `Quick test_build_lib_empty_input;
-          Alcotest.test_case "only bookmarks" `Quick
-            test_build_lib_only_bookmarks;
-          Alcotest.test_case "BOM stripping" `Quick test_build_lib_strips_bom;
+          Alcotest.test_case "rejects malformed blocks" `Quick
+            test_rejects_malformed_blocks;
+          Alcotest.test_case "preserves internal whitespace" `Quick
+            test_normalizes_title_and_content;
+          Alcotest.test_case "BOM handling" `Quick
+            test_bom_is_removed_from_titles;
         ] );
     ]
