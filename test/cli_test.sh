@@ -72,7 +72,8 @@ Quote One
 EOF
 
 run_cli load "$work/first.txt" > "$work/first.out"
-grep -F "Loaded 1 highlights" "$work/first.out"
+grep -F "Loaded 1 highlight from" "$work/first.out"
+grep -Fx "1 unique highlight across 1 book (0 duplicates)." "$work/first.out"
 grep -F -- "--- Book A ---" "$work/first.out"
 grep -F "Quote One" "$work/first.out"
 test -f "$XDG_DATA_HOME/kindle-highlights/library.sexp"
@@ -171,8 +172,25 @@ awk 'BEGIN {
   }
 }' > "$work/multiple.txt"
 
+cat >> "$work/multiple.txt" <<'EOF'
+Book A
+- Your Note
+Note
+==========
+Book B
+- Your Bookmark
+==========
+Book B
+- Your Highlight
+
+==========
+Malformed
+EOF
+
 export FZF_TEST_ROW=2
 run_cli load "$work/multiple.txt" > "$work/select_second.out"
+grep -Fx "12 unique highlights across 2 books (1 duplicate)." "$work/select_second.out"
+grep -Fx "Skipped 1 note, 1 bookmark, 1 empty highlight, 1 other block." "$work/select_second.out"
 cat > "$work/expected-options" <<'EOF'
 [ 2] Book A
 [10] Book B

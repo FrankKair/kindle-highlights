@@ -3,7 +3,7 @@ open Kindle
 
 let check_entries expected lines =
   let actual =
-    Parser.parse_lines lines
+    (Parser.parse_lines lines).entries
     |> List.map ~f:(fun (e : Parser.entry) -> (e.title, e.contents))
   in
   Alcotest.(check (list (pair string string))) "parsed entries" expected actual

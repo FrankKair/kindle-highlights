@@ -26,7 +26,7 @@ let sample_lines =
     "==========";
   ]
 
-let lib = Parser.parse_lines sample_lines |> Bookshelf.of_entries
+let lib = (Parser.parse_lines sample_lines).entries |> Bookshelf.of_entries
 
 let test_books_are_sorted () =
   Alcotest.(check (list string))

@@ -40,9 +40,7 @@ The public `Parser.parse_lines` function exposes parsed entries. `Bookshelf.of_e
 
 ## Error policy
 
-There is currently no error-reporting API. Invalid blocks are skipped. This is intentional for the command-line browsing use case: one malformed clipping should not hide all valid highlights in a file.
-
-If diagnostics are needed, a separate result-returning API could be added, rather than changing the tolerant API. For example, a future `parse_lines_with_diagnostics` could return valid entries plus source locations and skipped-block reasons.
+The parser counts skipped notes, bookmarks, empty highlights and other unsupported or malformed blocks. Empty blocks between consecutive separators do not count. Valid entries are retained even when neighbouring blocks are malformed.
 
 ## Performance 
 

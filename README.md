@@ -31,6 +31,8 @@ make run
 ```
 
 Each import replaces the saved library, including when the file has no highlights.
+The import summary shows total and unique highlights, book and duplicate counts,
+and a breakdown of skipped clippings when present.
 Multiline highlights are supported and duplicates are removed when browsing.
 
 Select a book to read its highlights. Use `/` to search, `q` to return to book

@@ -1,5 +1,12 @@
 type entry = { title : string; contents : string }
 
-val parse_lines : string list -> entry list
-(** Return highlights in input order, skipping malformed and unsupported blocks.
-*)
+type report = {
+  entries : entry list;
+  notes : int;
+  bookmarks : int;
+  empty_highlights : int;
+  other : int;
+}
+
+val parse_lines : string list -> report
+(** Return highlights in input order and counts of skipped blocks. *)

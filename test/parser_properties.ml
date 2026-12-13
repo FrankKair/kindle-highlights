@@ -39,7 +39,7 @@ let mixed_blocks =
       in
       let expected = List.filter_map blocks ~f:fst in
       let actual =
-        Parser.parse_lines lines
+        (Parser.parse_lines lines).entries
         |> List.map ~f:(fun (e : Parser.entry) -> (e.title, e.contents))
       in
       List.equal
@@ -49,7 +49,7 @@ let mixed_blocks =
 let arbitrary_input =
   QCheck.Test.make ~name:"arbitrary input never raises"
     (QCheck.list QCheck.string) (fun lines ->
-      ignore (Parser.parse_lines lines : Parser.entry list);
+      ignore (Parser.parse_lines lines : Parser.report);
       true)
 
 let dedup =
