@@ -31,7 +31,7 @@ The parser maintains these invariants for every returned entry:
 - `title` is non-empty and has no leading or trailing whitespace;
 - `content` is non-empty and has no leading or trailing whitespace;
 - entries retain their input order;
-- a UTF-8 BOM is removed only from the beginning of the first input line;
+- a UTF-8 BOM is removed from the beginning of each title and preserved in content;
 - separator lines are structural and never become content;
 - `build_lib` preserves de first occurrence of each quote for a book;
 - parsing arbitrary strings does not raise an exception.

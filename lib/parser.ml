@@ -4,9 +4,7 @@ type entry = { title : string; contents : string }
 
 let separator = "=========="
 
-(* Strip the UTF-8 BOM if present. Kindle writes \xEF\xBB\xBF at the start
-   of My Clippings.txt. We handle it once here, at the file level, so
-   individual block parsers don't need to worry about it. *)
+(* Some exports repeat the UTF-8 BOM at the start of later titles. *)
 let strip_leading_bom line =
   let prefix = "\u{feff}" in
   if String.is_prefix line ~prefix then
@@ -30,7 +28,7 @@ let split_blocks lines =
 let parse_entry block =
   match block with
   | title :: metadata :: body ->
-      let title = String.strip title in
+      let title = String.strip title |> strip_leading_bom |> String.strip in
       if
         String.is_empty title
         || not (String.is_substring metadata ~substring:"Your Highlight")
@@ -52,11 +50,6 @@ let parse_block block =
       (title, contents))
 
 let parse_lines input_lines =
-  let input_lines =
-    match input_lines with
-    | first :: rest -> strip_leading_bom first :: rest
-    | [] -> []
-  in
   input_lines |> split_blocks |> List.filter_map ~f:parse_entry
 
 let stable_dedup_strings xs =

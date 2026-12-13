@@ -49,22 +49,26 @@ let test_separator_whitespace_is_accepted () =
   let entries = Parser.parse_lines lines in
   Alcotest.(check int) "two entries" 2 (List.length entries)
 
-let test_bom_is_only_removed_from_first_lines () =
+let test_bom_is_removed_from_titles () =
   let lines =
     [
       "\u{feff}Book";
-      "- Your Highlight one page 1";
+      "- Your Highlight on page 1";
+      "First";
+      "==========";
+      "\u{feff} Book";
+      "- Your Highlight on page 2";
       "";
       "Quote with \u{feff} marker";
     ]
   in
   let entries = Parser.parse_lines lines in
   match entries with
-  | [ entry ] ->
+  | [ { title = "Book"; _ }; entry ] ->
       check_option
         (Some ("Book", "Quote with \u{feff} marker"))
         (Some (entry.Parser.title, entry.Parser.contents))
-  | _ -> Alcotest.fail "expected one parsed entry"
+  | _ -> Alcotest.fail "expected two normalized titles"
 
 let test_parse_lines_preserves_entry_order () =
   let lines =
@@ -112,7 +116,7 @@ let () =
           Alcotest.test_case "separator whitespace" `Quick
             test_separator_whitespace_is_accepted;
           Alcotest.test_case "BOM handling" `Quick
-            test_bom_is_only_removed_from_first_lines;
+            test_bom_is_removed_from_titles;
           Alcotest.test_case "preserves entry order" `Quick
             test_parse_lines_preserves_entry_order;
           Alcotest.test_case "ignores empty separators" `Quick
