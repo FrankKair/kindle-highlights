@@ -52,7 +52,7 @@ let print_summary filepath (report : Parser.report) bookshelf =
     printf "Skipped %s.\n" (String.concat ~sep:", " skipped);
   Out_channel.flush stdout
 
-let load_and_browse filepath =
+let load filepath =
   let lines =
     try In_channel.read_lines filepath
     with Sys_error message ->
@@ -68,14 +68,13 @@ let load_and_browse filepath =
       exit 1
   | Ok () ->
       let bookshelf = Bookshelf.of_entries report.entries in
-      print_summary filepath report bookshelf;
-      browse_books bookshelf
+      print_summary filepath report bookshelf
 
 let load_command =
   Command.basic ~summary:"Replace saved highlights from a clippings file"
     Command.Let_syntax.(
       let%map_open filepath = anon ("FILE" %: string) in
-      fun () -> load_and_browse filepath)
+      fun () -> load filepath)
 
 let command =
   Command.group ~summary:"Browse saved Kindle highlights"

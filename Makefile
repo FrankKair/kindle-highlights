@@ -12,7 +12,7 @@ watch: ## Rebuild on file changes
 run: ## Browse saved highlights
 	$(DUNE) exec kindle_highlights
 
-load: ## Replace saved highlights from FILE and browse
+load: ## Replace saved highlights from FILE and print a summary
 	@test -n "$(FILE)" || { echo "Usage: make load FILE=/path/to/clippings.txt" >&2; exit 2; }
 	$(DUNE) exec kindle_highlights -- load "$(FILE)"
 
