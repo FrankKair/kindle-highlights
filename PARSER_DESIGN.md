@@ -19,7 +19,7 @@ The current implementation recognizes a block as a highlight when:
 
 1. it has at least a title and metadata line;
 2. the trimmed title is non-empty;
-3. the metadata contains `Your Highlights`;
+3. the metadata contains `Your Highlight`;
 4. the remaining content is non-empty after trimming other whitespace.
 
 Bookmarks, notes, empty highlights, short blocks, and other malformed input are ignored.
@@ -31,22 +31,20 @@ The parser maintains these invariants for every returned entry:
 - `title` is non-empty and has no leading or trailing whitespace;
 - `content` is non-empty and has no leading or trailing whitespace;
 - entries retain their input order;
-- a UTF-8 BOM is removed only from the beginning of the first input line;
+- a UTF-8 BOM is removed from the beginning of each title and preserved in content;
 - separator lines are structural and never become content;
-- `build_lib` preserves de first occurrence of each quote for a book;
+- `Bookshelf.of_entries` preserves the first occurrence of each quote for a book;
 - parsing arbitrary strings does not raise an exception.
 
-The public `Parser.parse_lines` function exposes parsed entries. `Parser.build_lib` then performs the separate indexing and stable de-duplication step. Keeping these steps separate makes the parser easier to test and gives callers a useful intermediate representation.
+The public `Parser.parse_lines` function exposes parsed entries. `Bookshelf.of_entries` then performs the separate indexing and stable de-duplication step. Keeping these steps separate makes the parser easier to test and gives callers a useful intermediate representation.
 
 ## Error policy
 
-There is currently no error-reporting API. Invalid blocks are skipped. This is intentional for the command-line browsing use case: one malformed clipping should not hide all valid highlights in a fille.
-
-If diagnostics are needed, a separate result-returning API could be added, rather than changing the tolerant API. For example, a future `parse_lines_with_diagnostics` could return valid entries plus source locations and skipped-block reasons.
+The parser counts skipped notes, bookmarks, empty highlights and other unsupported or malformed blocks. Empty blocks between consecutive separators do not count. Valid entries are retained even when neighbouring blocks are malformed.
 
 ## Performance 
 
-Splitting blocks and parsing entries take time linear in the input size. For `h` parsed highlights, building the ordered title map and de-duplicating with ordered sets take `O(h log h)` time in the worst case, assuming bounded string comparison costs. The `benchmark` Make target provides a repeatable baseline using a clippings file:
+Splitting blocks and parsing entries take time linear in the input size. For `h` parsed highlights, building the ordered title map and de-duplicating take `O(h log h)` time in the worst case, assuming bounded string comparison costs. The `benchmark` Make target provides a repeatable baseline using a clippings file:
 
 ```
 make benchmark FILE=/path/to/clippings.txt

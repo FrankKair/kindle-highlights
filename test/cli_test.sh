@@ -72,18 +72,20 @@ Quote One
 EOF
 
 run_cli load "$work/first.txt" > "$work/first.out"
-grep -F "Loaded 1 highlights" "$work/first.out"
-grep -F -- "--- Book A ---" "$work/first.out"
-grep -F "Quote One" "$work/first.out"
+grep -F "Loaded 1 highlight from" "$work/first.out"
+grep -Fx "1 unique highlight across 1 book (0 duplicates)." "$work/first.out"
 test -f "$XDG_DATA_HOME/kindle-highlights/library.sexp"
+test ! -e "$FZF_TEST_STATE"
+test ! -e "$PAGER_TEST_PATHS"
+
+rm "$work/first.txt"
+run_cli > "$work/browse.out"
+grep -F -- "--- Book A ---" "$work/browse.out"
+grep -F "Quote One" "$work/browse.out"
 check_selector_cleanup
 while IFS= read -r path; do
   test ! -e "$path"
 done < "$PAGER_TEST_PATHS"
-
-rm "$work/first.txt"
-run_cli > "$work/browse.out"
-grep -F "Quote One" "$work/browse.out"
 
 # Select twice in one process, then cancel the selector.
 export FZF_TEST_SELECTIONS=2
@@ -155,6 +157,7 @@ awk 'BEGIN {
 }' > "$work/large.txt"
 run_cli load "$work/large.txt" > "$work/large.out"
 grep -F "Loaded 4000 highlights" "$work/large.out"
+run_cli > "$work/large.out"
 grep -F -- "--- Book 0001 " "$work/large.out"
 grep -F "> Quote 1" "$work/large.out"
 check_selector_cleanup
@@ -171,8 +174,26 @@ awk 'BEGIN {
   }
 }' > "$work/multiple.txt"
 
+cat >> "$work/multiple.txt" <<'EOF'
+Book A
+- Your Note
+Note
+==========
+Book B
+- Your Bookmark
+==========
+Book B
+- Your Highlight
+
+==========
+Malformed
+EOF
+
+run_cli load "$work/multiple.txt" > "$work/multiple.out"
+grep -Fx "12 unique highlights across 2 books (1 duplicate)." "$work/multiple.out"
+grep -Fx "Skipped 1 note, 1 bookmark, 1 empty highlight, 1 other block." "$work/multiple.out"
 export FZF_TEST_ROW=2
-run_cli load "$work/multiple.txt" > "$work/select_second.out"
+run_cli > "$work/select_second.out"
 cat > "$work/expected-options" <<'EOF'
 [ 2] Book A
 [10] Book B

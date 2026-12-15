@@ -8,8 +8,8 @@ See your Kindle highlights in your terminal.
 
 ## Setup
 
-Requires an [opam](https://opam.ocaml.org/doc/Install.html) switch with OCaml 5.0+,
-plus [fzf](https://github.com/junegunn/fzf) and `less` on your `PATH`.
+Requires an [opam](https://opam.ocaml.org/doc/Install.html) switch with OCaml 5.2+.
+Install [fzf](https://github.com/junegunn/fzf) and `less` on your `PATH` for browsing.
 From the repository directory:
 
 ```sh
@@ -24,13 +24,15 @@ Load highlights while the Kindle is connected:
 make load FILE="/path/to/My Clippings.txt"
 ```
 
-Browse them later without the clippings file:
+The import prints a summary and exits. To browse the saved highlights, run:
 
 ```sh
 make run
 ```
 
 Each import replaces the saved library, including when the file has no highlights.
+The import summary shows total and unique highlights, book and duplicate counts,
+and a breakdown of skipped clippings when present.
 Multiline highlights are supported and duplicates are removed when browsing.
 
 Select a book to read its highlights. Use `/` to search, `q` to return to book

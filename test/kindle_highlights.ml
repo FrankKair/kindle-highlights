@@ -26,13 +26,13 @@ let sample_lines =
     "==========";
   ]
 
+let lib = (Parser.parse_lines sample_lines).entries |> Bookshelf.of_entries
+
 let test_books_are_sorted () =
-  let lib = Bookshelf.build_from sample_lines in
   Alcotest.(check (list string))
     "books are sorted" [ "Book One"; "Book Two" ] (Bookshelf.books lib)
 
 let test_quotes_for_book_one () =
-  let lib = Bookshelf.build_from sample_lines in
   let actual =
     match Bookshelf.quotes lib "Book One" with
     | None -> []
@@ -44,7 +44,6 @@ let test_quotes_for_book_one () =
     actual
 
 let test_quotes_are_duplicated () =
-  let lib = Bookshelf.build_from sample_lines in
   let actual =
     match Bookshelf.quotes lib "Book Two" with
     | None -> []
@@ -54,13 +53,12 @@ let test_quotes_are_duplicated () =
     "book two deduplicated quotes" [ "Another quote" ] actual
 
 let test_missing_book_returns_none () =
-  let lib = Bookshelf.build_from sample_lines in
   Alcotest.(check bool)
     "missing book" true
     (Option.is_none (Bookshelf.quotes lib "Missing Book"))
 
 let test_empty_input () =
-  let lib = Bookshelf.build_from [] in
+  let lib = Bookshelf.of_entries [] in
   Alcotest.(check (list string))
     "no books from empty input" [] (Bookshelf.books lib)
 
